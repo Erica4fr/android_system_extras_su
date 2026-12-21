@@ -7,13 +7,11 @@ include $(CLEAR_VARS)
 LOCAL_MODULE := su
 LOCAL_MODULE_TAGS := optional
 LOCAL_SHARED_LIBRARIES := \
-    libbinder \
     libcutils \
     liblog \
-    libutils \
 
 LOCAL_SRC_FILES := su.c daemon.c utils.c pts.c
-LOCAL_SRC_FILES += binder/appops-wrapper.cpp binder/pm-wrapper.c
+LOCAL_SRC_FILES += binder/pm-wrapper.c
 LOCAL_CFLAGS += -Werror -Wall
 LOCAL_MODULE_PATH := $(TARGET_OUT_OPTIONAL_EXECUTABLES)
 

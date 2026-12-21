@@ -195,7 +195,7 @@ static __attribute__((noreturn)) void deny(struct su_context* ctx) {
     exit(EXIT_FAILURE);
 }
 
-static __attribute__((noreturn)) void allow(struct su_context* ctx, const char* packageName) {
+static __attribute__((noreturn)) void allow(struct su_context* ctx) {
     char* arg0;
     int argc, err;
 
@@ -258,9 +258,6 @@ static __attribute__((noreturn)) void allow(struct su_context* ctx, const char* 
         ALOGD("pid %d returned %d.", pid, status);
         code = WIFSIGNALED(status) ? WTERMSIG(status) + 128 : WEXITSTATUS(status);
 
-        if (packageName) {
-            appops_finish_op_su(ctx->from.uid, packageName);
-        }
         exit(code);
     }
 }
@@ -477,7 +474,7 @@ int su_main(int argc, char* argv[], int need_client) {
 
     if (ctx.from.uid == AID_ROOT) {
         ALOGD("Allowing root.");
-        allow(&ctx, NULL);
+        allow(&ctx);
     }
 
     // check if superuser is disabled completely
@@ -489,18 +486,15 @@ int su_main(int argc, char* argv[], int need_client) {
     // autogrant shell at this point
     if (ctx.from.uid == AID_SHELL) {
         ALOGD("Allowing shell.");
-        allow(&ctx, NULL);
+        allow(&ctx);
     }
 
+    /*
+     * Android 10 has no AppOps op for su, so apps are not asked one by one:
+     * access_disabled() already checked that root access is on for apps.
+     */
     char* packageName = resolve_package_name(ctx.from.uid);
-    if (packageName) {
-        if (!appops_start_op_su(ctx.from.uid, packageName)) {
-            ALOGD("Allowing via appops.");
-            allow(&ctx, packageName);
-        }
-        free(packageName);
-    }
-
-    ALOGE("Allow chain exhausted, denying request");
-    deny(&ctx);
+    ALOGI("Allowing uid %d (%s).", ctx.from.uid, packageName ? packageName : "unknown");
+    free(packageName);
+    allow(&ctx);
 }
